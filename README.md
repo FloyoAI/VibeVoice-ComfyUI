@@ -182,7 +182,7 @@ Manually frees all loaded VibeVoice models from memory.
 ### 5. VibeVoice LoRA
 Configure and load custom LoRA adapters for fine-tuned VibeVoice models.
 - **LoRA Selection**: Dropdown menu with available LoRA adapters
-- **LoRA Location**: Place your LoRA folders in `ComfyUI/models/vibevoice/loras/`
+- **LoRA Location**: Place your LoRA folders in `ComfyUI/models/loras/`
 - **Parameters**:
   - `lora_name`: Select from available LoRA adapters or "None" to disable
   - `llm_strength`: Strength of the language model LoRA (0.0-2.0, default: 1.0)
@@ -280,18 +280,17 @@ Starting from version 1.4.0, VibeVoice ComfyUI supports custom LoRA (Low-Rank Ad
 ### Setting Up LoRA Adapters
 
 1. **LoRA Directory Structure**:
-   Place your LoRA adapter folders in: `ComfyUI/models/vibevoice/loras/`
+   Place your LoRA adapter folders in: `ComfyUI/models/loras/`
    ```
    ComfyUI/
    └── models/
-       └── vibevoice/
-           └── loras/
-               ├── my_custom_voice/
-               │   ├── adapter_config.json
-               │   ├── adapter_model.safetensors
-               │   └── diffusion_head/  (optional)
-               ├── character_voice/
-               └── style_adaptation/
+       └── loras/
+           ├── my_custom_voice/
+           │   ├── adapter_config.json
+           │   ├── adapter_model.safetensors
+           │   └── diffusion_head/  (optional)
+           ├── character_voice/
+           └── style_adaptation/
    ```
 
 2. **Required Files**:
@@ -660,7 +659,7 @@ Contributions welcome! Please:
 - Added LoRA (Low-Rank Adaptation) support for fine-tuned models
   - New "VibeVoice LoRA" node for configuring custom voice adaptations
   - Support for language model, diffusion head, and connector adaptations
-  - Dropdown menu for easy LoRA selection from `ComfyUI/models/vibevoice/loras/`
+  - Dropdown menu for easy LoRA selection from `ComfyUI/models/loras/`
   - Adjustable LoRA strength and component toggles
   - Compatible with both Single and Multiple Speaker nodes
   - Minimal memory overhead (~100-500MB per LoRA)

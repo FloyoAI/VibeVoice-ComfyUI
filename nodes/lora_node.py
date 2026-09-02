@@ -14,41 +14,65 @@ _lora_cache = {
     "first_load_logged": False
 }
 
-def get_available_loras() -> List[str]:
-    """Get list of available LoRA folders in ComfyUI/models/vibevoice/loras"""
+def get_loras_directories() -> List[str]:
+    """Return ComfyUI's registered models/loras directories."""
+    import folder_paths
+
+    loras_dirs = []
     try:
-        import folder_paths
+        loras_dirs = list(folder_paths.get_folder_paths("loras"))
+    except Exception:
+        pass
 
-        # Get the ComfyUI models directory
-        models_dir = folder_paths.get_folder_paths("checkpoints")[1]
-        # Convert output path to models path
-        if "output" in models_dir:
-            models_dir = models_dir.replace("output", "models")
-        # Navigate to vibevoice/loras directory
-        loras_dir = os.path.join(os.path.dirname(models_dir), "vibevoice", "loras")
+    if not loras_dirs:
+        models_dir = getattr(folder_paths, "models_dir", None)
+        if models_dir:
+            loras_dirs = [os.path.join(models_dir, "loras")]
 
-        # Create directory if it doesn't exist
-        os.makedirs(loras_dir, exist_ok=True)
+    return [d for d in loras_dirs if d]
 
-        # List all directories in the loras folder
+
+def _is_vibevoice_lora_folder(item_path: str) -> bool:
+    """True if a directory looks like a VibeVoice LoRA adapter folder."""
+    if not os.path.isdir(item_path):
+        return False
+    adapter_config = os.path.join(item_path, "adapter_config.json")
+    adapter_model_st = os.path.join(item_path, "adapter_model.safetensors")
+    adapter_model_bin = os.path.join(item_path, "adapter_model.bin")
+    return os.path.exists(adapter_config) or os.path.exists(adapter_model_st) or os.path.exists(adapter_model_bin)
+
+
+def resolve_lora_path(lora_name: str) -> str:
+    """Resolve a LoRA folder name to its full path under models/loras."""
+    loras_dirs = get_loras_directories()
+    for loras_dir in loras_dirs:
+        lora_path = os.path.join(loras_dir, lora_name)
+        if os.path.isdir(lora_path):
+            return lora_path
+    fallback_dir = loras_dirs[0] if loras_dirs else "loras"
+    return os.path.join(fallback_dir, lora_name)
+
+
+def get_available_loras() -> List[str]:
+    """Get list of available LoRA folders in ComfyUI/models/loras"""
+    try:
         lora_folders = []
-        if os.path.exists(loras_dir):
+        seen = set()
+        for loras_dir in get_loras_directories():
+            if not os.path.exists(loras_dir):
+                continue
             for item in os.listdir(loras_dir):
+                if item in seen:
+                    continue
                 item_path = os.path.join(loras_dir, item)
-                if os.path.isdir(item_path):
-                    # Check if it contains LoRA files
-                    adapter_config = os.path.join(item_path, "adapter_config.json")
-                    adapter_model_st = os.path.join(item_path, "adapter_model.safetensors")
-                    adapter_model_bin = os.path.join(item_path, "adapter_model.bin")
-
-                    # Consider it a valid LoRA if it has config or model files
-                    if os.path.exists(adapter_config) or os.path.exists(adapter_model_st) or os.path.exists(adapter_model_bin):
-                        lora_folders.append(item)
+                if _is_vibevoice_lora_folder(item_path):
+                    lora_folders.append(item)
+                    seen.add(item)
 
         # Only log on first scan to avoid spam
         if not _lora_cache["first_load_logged"]:
             if not lora_folders:
-                logger.info("No LoRA adapters found in ComfyUI/models/vibevoice/loras")
+                logger.info("No LoRA adapters found in ComfyUI/models/loras")
             _lora_cache["first_load_logged"] = True
 
         # Always include "None" option to disable LoRA
@@ -78,7 +102,7 @@ class VibeVoiceLoRANode:
             "required": {
                 "lora_name": (available_loras, {
                     "default": "None",
-                    "tooltip": "Select a LoRA adapter from ComfyUI/models/vibevoice/loras folder"
+                    "tooltip": "Select a LoRA adapter from ComfyUI/models/loras folder"
                 }),
                 "llm_strength": ("FLOAT", {
                     "default": 1.0,
@@ -110,7 +134,7 @@ class VibeVoiceLoRANode:
     RETURN_NAMES = ("lora",)
     FUNCTION = "configure_lora"
     CATEGORY = "VibeVoiceWrapper"
-    DESCRIPTION = "Configure LoRA adapters for fine-tuned VibeVoice models. Place LoRA folders in ComfyUI/models/vibevoice/loras/"
+    DESCRIPTION = "Configure LoRA adapters for fine-tuned VibeVoice models. Place LoRA folders in ComfyUI/models/loras/"
 
     def configure_lora(self, lora_name: str = "None", llm_strength: float = 1.0,
                       use_llm: bool = True, use_diffusion_head: bool = True,
@@ -130,15 +154,7 @@ class VibeVoiceLoRANode:
             },)
 
         try:
-            import folder_paths
-
-            # Build full path to the LoRA folder
-            models_dir = folder_paths.get_folder_paths("checkpoints")[1]
-            # Convert output path to models path
-            if "output" in models_dir:
-                models_dir = models_dir.replace("output", "models")
-            loras_dir = os.path.join(os.path.dirname(models_dir), "vibevoice", "loras")
-            lora_path = os.path.join(loras_dir, lora_name)
+            lora_path = resolve_lora_path(lora_name)
 
             # Validate the path exists
             if not os.path.exists(lora_path):
