@@ -78,14 +78,6 @@ def ensure_dependencies():
 NODE_CLASS_MAPPINGS = {}
 NODE_DISPLAY_NAME_MAPPINGS = {}
 
-# Register text loading node (always available)
-try:
-    from .nodes.load_text_node import LoadTextFromFileNode
-    NODE_CLASS_MAPPINGS["LoadTextFromFileNode"] = LoadTextFromFileNode
-    NODE_DISPLAY_NAME_MAPPINGS["LoadTextFromFileNode"] = "VibeVoice Load Text From File"
-except Exception as e:
-    logger.error(f"Failed to register LoadTextFromFile node: {e}")
-
 # Register VibeVoice nodes (using embedded VibeVoice)
 if check_embedded_vibevoice() and ensure_dependencies():
     try:
